@@ -392,6 +392,34 @@ def check_rules(fx, tmp):
         engine.reads_keyword = real
     rcheck('VR01', 'T_dev with an engine that does not read it (simulated) stops: no effect', r['status'] == 'stop'
            and has(r, 'VR01', 'stop'), brief(r))
+    # VR01 by release: the engine reads the keyword, but not under the COM Version in use
+    gates = V.release_gates()
+    rcheck('VR01', 'the rule names a release for each keyword it applies to: %s' % gates,
+           sorted(k.lower() for k in gates) == sorted(k.lower() for k in V.rule_keywords('VR01')), gates)
+    probe = {'T_dev': 2, 'ACBW': 1, 'Defer_Floating_RxFFE': 1, 'Itick Box Size': 3}     # each differs from its default
+    rels = engine.supported_releases()
+    for kw, gate in gates.items():
+        # the gate is what the loader does: a change moves a loaded field under exactly the releases from the gate on
+        moves = {rel: bool(cm.apply_changes(cm.apply_changes(case1, {'/main/COM Version': rel})['config'],
+                                            {'/main/' + kw: probe[kw]}, check=True)['effect']['moved']) for rel in rels}
+        rcheck('VR01', '%s = %s moves a loaded field under COM Version %s and later only, as the rule says'
+               % (kw, probe[kw], gate), moves == {rel: rel >= gate for rel in rels}, moves)
+        below = [rel for rel in rels if rel < gate]
+        if not below:
+            continue
+        w_below = cm.apply_changes(case1, {'/main/COM Version': below[-1]})['config']
+        r = run({'/main/' + kw: probe[kw]}, base=w_below)
+        rcheck('VR01', '%s under COM Version %s stops and names the release that reads it' % (kw, below[-1]),
+               r['status'] == 'stop' and has(r, 'VR01', 'stop') and gate in r['text'] and below[-1] in r['text'], brief(r))
+        r = run({'/main/' + kw: probe[kw], '/main/DER_0': 1e-5}, base=w_below)
+        rcheck('VR01', '%s with a change that does move the engine, under COM Version %s, still stops' % (kw, below[-1]),
+               r['status'] == 'stop' and has(r, 'VR01', 'stop'), brief(r))
+        held = cm.apply_changes(cm.apply_changes(case1, {'/main/COM Version': gate})['config'], {'/main/' + kw: probe[kw]})['config']
+        r = run({'/main/' + kw: probe[kw]}, base=cm.apply_changes(case1, {'/main/COM Version': gate})['config'])
+        rcheck('VR01', '%s under COM Version %s is a plan' % (kw, gate), r['status'] == 'ok' and not has(r, 'VR01'), brief(r))
+        r = run({'/main/COM Version': below[-1]}, base=held)
+        rcheck('VR01', 'COM Version %s -> %s with %s = %s held is a plan that says %s is no longer read'
+               % (gate, below[-1], kw, probe[kw], kw), r['status'] == 'ok' and has(r, 'VR01', 'announce'), brief(r))
     r = run({'/main/COM Version': older[0]})
     rcheck('VR02', 'COM Version = %s is a plan that announces the release before and after (SC14)' % older[0],
            r['status'] == 'ok' and has(r, 'VR02', 'announce') and engine.default_release() in r['announce'][0], brief(r))

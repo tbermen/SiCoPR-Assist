@@ -100,6 +100,18 @@ def rule_keywords(rid):
     return tuple(out)
 
 
+@functools.lru_cache(maxsize=None)
+def release_gates():
+    """{keyword: the first COM Version that reads it}, as rule VR01 names them ('<keywords> are read under
+    COM Version <release> and later')."""
+    out = {}
+    for part in rule('VR01')['rule'].split(': ', 1)[-1].split('; '):
+        m = re.match(r'(.+?) (?:are |is )?read under COM Version (\S+) and later$', part.strip())
+        if m:
+            out.update((k.strip(), m.group(2)) for k in m.group(1).split(' and '))
+    return out
+
+
 def _rules_naming(keyword):
     k = keyword.strip().lower()
     return [rid for rid in rules() if k in {x.lower() for x in rule_keywords(rid)}]
@@ -900,6 +912,27 @@ def _release_announcements(before, after):
     return F
 
 
+def _release_gate_findings(before, after, prim):
+    """VR01 by release: a change to a keyword the COM Version in use does not read stops, even beside other
+    changes; a change of COM Version across the release that reads a keyword the config holds is announced."""
+    F = []
+    old, new = emulated_release(before), emulated_release(after)
+    view = _View(after)
+    changed = {name_of(c['json_path']).strip().lower() for c in prim if c['json_path'].startswith('/main/')}
+    for kw, gate in release_gates().items():
+        if not engine.reads_keyword(kw):
+            continue                            # SiCoPR does not read it under any release: no_effect_reason says so
+        if kw.lower() in changed and new < gate:
+            F.append(finding('stop', 'VR01', _tag('%s is read under COM Version %s and later, so under %s changing it has no '
+                                                  'effect' % (kw, gate, new), 'VR01'), kw, '/main/' + view.key(kw)))
+        elif kw.lower() not in changed and view.has(kw) and (old >= gate) != (new >= gate):
+            F.append(finding('announce', 'VR01', _tag('%s = %s in this config is read under COM Version %s and later, so under '
+                                                      '%s it is %s' % (kw, show(view.raw(kw)), gate, new,
+                                                                       'now read' if new >= gate else 'no longer read'),
+                                                      'VR01'), kw))
+    return F
+
+
 # ----------------------------------------------------------------------------- the entry points
 def validate(wc, changes, selections=None, allow=()):
     """A proposed change, {json_path: value} or [(json_path, value)], against wc: ok, ask or stop.
@@ -931,6 +964,7 @@ def validate(wc, changes, selections=None, allow=()):
         findings += _follow_announcements(view, touched)
         if rule_keywords('VR02')[0].lower() in touched:
             findings += _release_announcements(wc, cand)
+        findings += _release_gate_findings(wc, cand, prim)
         findings += _unselected_block(view, prim)
     elif res['unchanged'] and not res['refused']:
         held = ', '.join('%s is already %s' % (name_of(c['json_path']), show(c['before']))
@@ -941,7 +975,7 @@ def validate(wc, changes, selections=None, allow=()):
     eff = res.get('effect') or {}
     if eff.get('error'):
         _loader_stop(findings, eff['error'])
-    elif res.get('no_effect'):
+    elif res.get('no_effect') and not any(f['rule'] == 'VR01' and f['status'] == 'stop' for f in findings):
         ne = res['no_effect']
         text, rid = ne['text'], ne['rule']
         ver = rule_keywords('VR02')[0]

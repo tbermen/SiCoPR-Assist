@@ -2,6 +2,18 @@
 
 Each version starts with a short summary of what a user sees. The details below it say how.
 
+## Unreleased
+
+- **A change the COM Version in use does not read stops, and says why** (rule VR01). SiCoPR reads
+  `T_dev` and `ACBW` under COM Version 4p17p0 and later, and `Defer_Floating_RxFFE` and
+  `Itick Box Size` under 4p18p0 and later. Under an earlier release, a change to one of them alone
+  already stopped, but as "the change moves no parameter the engine loads", with no reason given.
+  Made beside a change that does move the engine, it was planned, with no effect on the run. It
+  now stops in both cases and names the release that reads the keyword. Changing COM Version
+  across that release, while the config holds one of these keywords, announces that the keyword
+  is now read, or no longer read. The releases are in the text of rule VR01, and `test_validate`
+  checks them against SiCoPR's loader under every supported release.
+
 ## 0.14.0 (19 November 2026)
 
 Up to date with SiCoPR 1.3.0, which emulates COM 4p18p0 by default. The parameter schema knows the
