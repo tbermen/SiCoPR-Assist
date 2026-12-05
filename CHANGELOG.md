@@ -13,6 +13,14 @@ Each version starts with a short summary of what a user sees. The details below 
   across that release, while the config holds one of these keywords, announces that the keyword
   is now read, or no longer read. The releases are in the text of rule VR01, and `test_validate`
   checks them against SiCoPR's loader under every supported release.
+- **The blind set is in the suite** (`tests/test_blind_set.py`). It holds 175 requests that were
+  written apart from the use-case table, each with its intent and a hand judgment of the outcome
+  in strict and translator mode. Each request is sent again on its own prior state, and its
+  outcome must match the one that was judged. A moved outcome fails and names the row, and the
+  row must be judged again (`--write`, then by hand). The recorded score is held at its floors:
+  141 of 175 right in translator mode, at most 2 wrong plans, and the owner's 18 rows right. Two
+  requests were reworded so that the repository names no person and no private folder (B014 and
+  B141); their outcomes are unchanged.
 
 ## 0.14.0 (19 November 2026)
 
