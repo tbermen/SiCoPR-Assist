@@ -236,6 +236,7 @@ def build(fx, state, rid):
         if make == 'ak':
             ak_folder(ctx)
         else:
+            dst = os.path.join(*dst.split('\\'))           # written with backslashes; a separator on every system
             os.makedirs(os.path.dirname(os.path.normpath(ctx.data(dst))), exist_ok=True)
             make(ctx, dst)
     return ctx

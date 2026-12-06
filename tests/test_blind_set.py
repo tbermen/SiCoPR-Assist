@@ -78,7 +78,8 @@ def normalise(text, roots):
     """An outcome's text without what differs between machines and days: the checkout's path, path separators, the
     port of the local stand-in site, the operating system's wording of a refused connection, and dates."""
     for root in roots:
-        text = text.replace(json.dumps(root)[1:-1], '<ASSIST>').replace(root, '<ASSIST>')
+        for form in (json.dumps(root)[1:-1], root, root.replace('\\', '/')):
+            text = text.replace(form, '<ASSIST>')
     text = text.replace('\\\\', '/').replace('\\', '/')
     text = re.sub(r'127\.0\.0\.1:\d+', '127.0.0.1:<port>', text)
     text = re.sub(r'could not be read: .*? Nothing was downloaded', 'could not be read: <error>. Nothing was downloaded',
@@ -87,7 +88,10 @@ def normalise(text, roots):
 
 
 def short(v, n=200):
+    """v as text, cut to n characters after path separators are made '/', so that the cut falls at the same place on
+    every system (a Windows path in JSON carries two characters per separator)."""
     s = json.dumps(v, default=str) if not isinstance(v, str) else v
+    s = s.replace('\\\\', '/').replace('\\', '/')
     return s if len(s) <= n else s[:n] + '...'
 
 
