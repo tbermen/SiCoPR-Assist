@@ -84,7 +84,7 @@ def normalise(text, roots):
     text = re.sub(r'127\.0\.0\.1:\d+', '127.0.0.1:<port>', text)
     text = re.sub(r'could not be read: .*? Nothing was downloaded', 'could not be read: <error>. Nothing was downloaded',
                   text)
-    return re.sub(r'\b20\d\d-\d\d-\d\d\b', '<date>', text)
+    return re.sub(r'(?<!\d)20\d\d-\d\d-\d\d(?!\d)', '<date>', text)        # also inside a name: feedback_<date>.txt
 
 
 def short(v, n=200):
