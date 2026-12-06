@@ -27,8 +27,10 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
 ]
-# SiCoPR is not on PyPI, so it is not listed here. Install it from its
-# checkout first (pip install -e <SiCoPR folder>); see README.md.
+# SiCoPR is not listed here: SiCoPR-Assist reads VERSION.json, the shipped
+# workbooks and the GUI from SiCoPR's folder, which the PyPI wheel does not
+# carry. Install SiCoPR from its checkout first (pip install -e <SiCoPR
+# folder>); see README.md.
 dependencies = [
   "numpy>=1.24",
   "scipy>=1.10",
