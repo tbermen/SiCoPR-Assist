@@ -2,7 +2,11 @@
 
 Each version starts with a short summary of what a user sees. The details below it say how.
 
-## Unreleased
+## 0.15.0 (5 December 2026)
+
+A change to a keyword that the COM Version in use does not read now stops and says why. The blind
+set of 175 requests, the only measure of translator mode, is now part of the test suite. Nothing
+else changes. CI still tests against SiCoPR 1.3.0, as for 0.14.0.
 
 - **A change the COM Version in use does not read stops, and says why** (rule VR01). SiCoPR reads
   `T_dev` and `ACBW` under COM Version 4p17p0 and later, and `Defer_Floating_RxFFE` and
